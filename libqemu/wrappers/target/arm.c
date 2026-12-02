@@ -20,6 +20,8 @@
 #include "qemu/osdep.h"
 #include "qapi/error.h"
 #include "target/arm/cpu.h"
+#include "target/arm/internals.h"
+#include "hw/core/sysemu-cpu-ops.h"
 #include "target/arm/cpu-qom.h"
 #include "target/arm/cpregs.h"
 #include "target/arm/arm-powerctl.h"
@@ -124,10 +126,21 @@ void libqemu_arm_nvic_add_cpu_link(Object *obj)
 
 uint64_t libqemu_cpu_arm_get_exclusive_addr(const Object *obj)
 {
-    const ARMCPU *cpu = ARM_CPU(obj);
+    static __thread bool translating = false;
+    ARMCPU *cpu = ARM_CPU(obj);
     const CPUARMState *env = &cpu->env;
+    TranslateForDebugResult result;
 
-    return env->exclusive_addr;
+    if (env->exclusive_addr == (uint64_t)-1 || translating) {
+        return -1;
+    }
+
+    translating = true;
+    bool ok = arm_cpu_translate_for_debug(CPU(cpu), env->exclusive_addr,
+                                          &result);
+    translating = false;
+
+    return ok ? result.physaddr : -1;
 }
 
 uint64_t libqemu_cpu_arm_get_exclusive_val(const Object *obj)

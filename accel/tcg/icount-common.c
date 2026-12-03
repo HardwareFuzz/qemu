@@ -86,6 +86,8 @@ static void icount_update_locked(CPUState *cpu)
     int64_t executed = icount_get_executed(cpu);
     cpu->icount_budget -= executed;
 
+    qatomic_set(&cpu->icount_retired,
+                cpu->icount_retired + executed);
     qatomic_set(&timers_state.qemu_icount,
                 timers_state.qemu_icount + executed);
 }
@@ -134,6 +136,28 @@ int64_t icount_get_raw(void)
     do {
         start = seqlock_read_begin(&timers_state.vm_clock_seqlock);
         icount = icount_get_raw_locked();
+    } while (seqlock_read_retry(&timers_state.vm_clock_seqlock, start));
+
+    return icount;
+}
+
+int64_t icount_get_raw_cpu(CPUState *cpu)
+{
+    int64_t icount;
+    unsigned start;
+
+    g_assert(cpu);
+
+    do {
+        start = seqlock_read_begin(&timers_state.vm_clock_seqlock);
+        if (cpu == current_cpu && cpu->running) {
+            if (!cpu->neg.can_do_io) {
+                error_report("Bad icount read");
+                exit(1);
+            }
+            icount_update_locked(cpu);
+        }
+        icount = qatomic_read(&cpu->icount_retired);
     } while (seqlock_read_retry(&timers_state.vm_clock_seqlock, start));
 
     return icount;

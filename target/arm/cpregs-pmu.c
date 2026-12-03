@@ -100,7 +100,7 @@ static bool instructions_supported(CPUARMState *env)
 static uint64_t instructions_get_count(CPUARMState *env)
 {
     assert(icount_enabled() == ICOUNT_PRECISE);
-    return (uint64_t)icount_get_raw();
+    return (uint64_t)icount_get_raw_cpu(env_cpu(env));
 }
 
 static int64_t instructions_ns_per(uint64_t icount)

@@ -45,6 +45,8 @@ void icount_update(CPUState *cpu);
 
 /* get raw icount value */
 int64_t icount_get_raw(void);
+/* get per-CPU raw retired instruction count (monotonic within a session) */
+int64_t icount_get_raw_cpu(CPUState *cpu);
 
 /* return the virtual CPU time in ns, based on the instruction counter. */
 int64_t icount_get(void);

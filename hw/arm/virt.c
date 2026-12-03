@@ -3037,6 +3037,12 @@ static void machvirt_init(MachineState *machine)
         cpuobj = object_new(possible_cpus->cpus[n].type);
         object_property_set_int(cpuobj, "mp-affinity",
                                 possible_cpus->cpus[n].arch_id, NULL);
+        if (!vmc->no_cpu_topology &&
+            object_property_find(cpuobj, "core-count")) {
+            object_property_set_int(cpuobj, "core-count",
+                                    machine->smp.cores * machine->smp.threads,
+                                    &error_fatal);
+        }
 
         cs = CPU(cpuobj);
         cs->cpu_index = n;

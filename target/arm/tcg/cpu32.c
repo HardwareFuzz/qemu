@@ -13,9 +13,6 @@
 #include "cpu.h"
 #include "accel/tcg/cpu-ops.h"
 #include "internals.h"
-#if !defined(CONFIG_USER_ONLY)
-#include "hw/core/boards.h"
-#endif
 #include "cpregs.h"
 
 
@@ -365,13 +362,14 @@ static void cortex_a9_initfn(Object *obj)
 #ifndef CONFIG_USER_ONLY
 static uint64_t a15_l2ctlr_read(CPUARMState *env, const ARMCPRegInfo *ri)
 {
-    MachineState *ms = MACHINE(qdev_get_machine());
+    ARMCPU *cpu = env_archcpu(env);
 
     /*
-     * Linux wants the number of processors from here.
+     * Linux wants the number of processors in the cluster from here in
+     * bits [25:24] (saturated to 3 for >= 4 cores).
      * Might as well set the interrupt-controller bit too.
      */
-    return ((ms->smp.cpus - 1) << 24) | (1 << 23);
+    return (MIN(MAX(cpu->core_count, 1) - 1, 3) << 24) | (1 << 23);
 }
 #endif
 
